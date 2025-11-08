@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Homestay Calendar — Embed Ready</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{--brand-dark:#615d43;--brand-gold:#bebc57;--book-btn-1:#8B4513;--book-btn-2:#A0522D}
+    html,body{height:100%;margin:0;font-family:'Montserrat',Arial,sans-serif;background:#d2cfae}
+    .calendar-day{transition:all .18s ease}
+    .calendar-day:hover{transform:scale(1.04)}
+    .available{background:var(--brand-gold);cursor:pointer;color:#fff}
+    .booked{background:#dc2626;color:#fff;cursor:not-allowed}
+    .today{border:3px solid var(--brand-dark)}
+    /* Framed look for embed */
+    .frame{border:6px solid rgba(0,0,0,0.06);border-radius:12px;background:#fff;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,0.08)}
+  </style>
+</head>
+<body>
+  <div class="min-h-full py-8 px-4 max-w-4xl mx-auto">
+    <div class="frame">
+      <!-- Header -->
+      <div class="text-center mb-6">
+        <h1 id="homestayTitle" class="text-3xl font-bold" style="color:var(--brand-dark)">D White Cottage Homestay Availability</h1>
+        <p id="locationText" class="text-sm text-gray-600">Pengkalan Balak, Melaka</p>
+      </div>
+
+      <!-- Legend + Book Now -->
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div class="flex items-center gap-6">
+          <div class="flex items-center"><div class="w-4 h-4 rounded mr-2" style="background-color:var(--brand-gold)"></div><span class="text-sm">Available (click to book)</span></div>
+          <div class="flex items-center"><div class="w-4 h-4 bg-red-600 rounded mr-2"></div><span class="text-sm">Booked</span></div>
+        </div>
+        <div>
+          <a id="bookNowButton" class="inline-block px-6 py-2 text-sm font-semibold text-white rounded shadow-lg hover:shadow-xl transition-transform transform hover:scale-105" href="#" target="_blank" rel="noopener noreferrer" style="background:linear-gradient(135deg,var(--book-btn-1) 0%,var(--book-btn-2) 100%);">Book Now</a>
+        </div>
+      </div>
+
+      <!-- Calendar -->
+      <div class="bg-white rounded-lg p-4 shadow-sm mb-6">
+        <div class="flex justify-between items-center mb-4">
+          <button id="prevMonth" class="px-3 py-1 rounded text-white" style="background:var(--brand-dark)">‹ Prev</button>
+          <h2 id="currentMonth" class="text-lg font-semibold" style="color:var(--brand-dark)"></h2>
+          <button id="nextMonth" class="px-3 py-1 rounded text-white" style="background:var(--brand-dark)">Next ›</button>
+        </div>
+        <div class="grid grid-cols-7 gap-2 text-center font-semibold text-gray-600 mb-2">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+      </div>
+
+      <!-- Owner: Property Settings -->
+      <div class="text-center">
+        <button id="ownerAccess" class="text-sm text-gray-500 hover:text-gray-700 underline">Property Settings (Owner)</button>
+      </div>
+
+      <!-- Owner Panel (modal-like) -->
+      <div id="ownerPanel" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold" style="color:var(--brand-dark)">Property Settings & Calendar</h3>
+            <button id="closeOwner" class="text-gray-500">✕</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Settings -->
+            <div>
+              <label class="block text-sm">Homestay Title
+                <input id="inputTitle" class="w-full mt-1 px-3 py-2 border rounded" placeholder="D White Cottage Homestay Availability"></label>
+              <label class="block text-sm mt-3">Location
+                <input id="inputLocation" class="w-full mt-1 px-3 py-2 border rounded" placeholder="Pengkalan Balak, Melaka"></label>
+              <label class="block text-sm mt-3">Contact Number (for WA link)
+                <input id="inputContact" class="w-full mt-1 px-3 py-2 border rounded" placeholder="+60126419484"></label>
+              <label class="block text-sm mt-3">Book Button Text
+                <input id="inputButtonText" class="w-full mt-1 px-3 py-2 border rounded" placeholder="Book Now"></label>
+
+              <div class="flex gap-3 justify-end mt-4">
+                <button id="saveSettings" class="px-4 py-2 bg-green-600 text-white rounded">Save</button>
+                <button id="resetSettings" class="px-4 py-2 bg-gray-200 rounded">Reset</button>
+              </div>
+            </div>
+
+            <!-- Owner Calendar (toggle dates) -->
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <button id="ownerPrevMonth" class="px-3 py-1 rounded text-white" style="background:var(--brand-dark)">‹ Prev</button>
+                <h4 id="ownerCurrentMonth" class="text-sm font-semibold" style="color:var(--brand-dark)"></h4>
+                <button id="ownerNextMonth" class="px-3 py-1 rounded text-white" style="background:var(--brand-dark)">Next ›</button>
+              </div>
+              <div class="grid grid-cols-7 gap-1 text-center font-semibold text-gray-600 mb-1 text-xs">
+                <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div>
+              </div>
+              <div id="ownerCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+              <p class="text-xs text-gray-500 mt-2">Click a date to toggle between Available / Booked. Booked dates turn red and are not clickable by guests.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Minimal, self-contained calendar + settings with localStorage persistence — embed-friendly
+    const STORAGE_KEY = 'homestay_calendar_v1';
+
+    const defaultConfig = {
+      homestay_title: 'D White Cottage Homestay Availability',
+      location_text: 'Pengkalan Balak, Melaka',
+      contact_number: '+60126419484',
+      booking_button_text: 'Book Now',
+      bookings: [] // {date: 'YYYY-MM-DD', status: 'booked'}
+    };
+
+    // Load or init state
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return {...defaultConfig};
+        const parsed = JSON.parse(raw);
+        return {...defaultConfig, ...parsed, bookings: parsed.bookings || []};
+      }catch(e){
+        console.warn('Could not load state', e);return {...defaultConfig};
+      }
+    }
+
+    function saveState(state){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    let state = loadState();
+    let currentDate = new Date();
+    let ownerCurrentDate = new Date();
+
+    // Elements
+    const homestayTitleEl = document.getElementById('homestayTitle');
+    const locationTextEl = document.getElementById('locationText');
+    const bookNowBtn = document.getElementById('bookNowButton');
+
+    function applyConfigToUI(){
+      homestayTitleEl.textContent = state.homestay_title;
+      locationTextEl.textContent = state.location_text;
+      const contactNum = (state.contact_number || defaultConfig.contact_number).replace(/[^0-9]/g,'');
+      bookNowBtn.textContent = state.booking_button_text || defaultConfig.booking_button_text;
+      // Use wa.me format for better embed
+      bookNowBtn.href = `https://wa.me/${contactNum}`;
+    }
+
+    function updateCalendar(){
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+      const today = new Date(); today.setHours(0,0,0,0);
+
+      for(let i=0;i<42;i++){
+        const cellDate = new Date(startDate);
+        cellDate.setDate(startDate.getDate() + i);
+        const cell = document.createElement('div');
+        cell.className = 'calendar-day text-center py-3 rounded-lg font-medium';
+        cell.textContent = cellDate.getDate();
+
+        const dateStr = cellDate.toISOString().split('T')[0];
+        const booking = state.bookings.find(b=>b.date===dateStr);
+        const isCurrentMonth = cellDate.getMonth()===month;
+        const isToday = cellDate.getTime()===today.getTime();
+        const isPast = cellDate < today;
+
+        if(!isCurrentMonth){
+          cell.className += ' text-gray-300';
+        } else if(isPast){
+          cell.className += ' text-gray-400 bg-gray-100';
+        } else if(booking && booking.status==='booked'){
+          cell.className += ' booked';
+        } else {
+          cell.className += ' available';
+          cell.addEventListener('click', ()=>{
+            // Open WA booking link prefilled with date
+            const contactNum = (state.contact_number || defaultConfig.contact_number).replace(/[^0-9]/g,'');
+            const message = encodeURIComponent(`Hi, I'd like to book ${state.homestay_title} on ${dateStr}.`);
+            window.open(`https://wa.me/${contactNum}?text=${message}`,'_blank','noopener');
+          });
+        }
+
+        if(isToday) cell.className += ' today';
+        grid.appendChild(cell);
+      }
+
+      // Update month label
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      document.getElementById('currentMonth').textContent = `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+    }
+
+    // Owner calendar renderer
+    function updateOwnerCalendar(){
+      const grid = document.getElementById('ownerCalendarGrid');
+      grid.innerHTML = '';
+
+      const year = ownerCurrentDate.getFullYear();
+      const month = ownerCurrentDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+      const today = new Date(); today.setHours(0,0,0,0);
+
+      for(let i=0;i<42;i++){
+        const cellDate = new Date(startDate);
+        cellDate.setDate(startDate.getDate() + i);
+        const cell = document.createElement('div');
+        cell.className = 'calendar-day text-center py-2 rounded font-medium cursor-pointer text-sm';
+        cell.textContent = cellDate.getDate();
+
+        const dateStr = cellDate.toISOString().split('T')[0];
+        const booking = state.bookings.find(b=>b.date===dateStr);
+        const isCurrentMonth = cellDate.getMonth()===month;
+        const isPast = cellDate < today;
+
+        if(!isCurrentMonth){
+          cell.className += ' text-gray-300';
+        } else if(isPast){
+          cell.className += ' text-gray-400 bg-gray-100 cursor-not-allowed';
+        } else if(booking && booking.status==='booked'){
+          cell.className += ' booked';
+          cell.title = 'Booked — click to make available';
+          cell.addEventListener('click', ()=>{
+            // remove booking
+            state.bookings = state.bookings.filter(b=>b.date!==dateStr);
+            saveState(state); applyConfigToUI(); updateCalendar(); updateOwnerCalendar();
+          });
+        } else {
+          cell.className += ' available text-white';
+          cell.title = 'Available — click to mark booked';
+          cell.addEventListener('click', ()=>{
+            // add booking
+            state.bookings.push({date:dateStr, status:'booked'});
+            // keep bookings unique
+            state.bookings = state.bookings.filter((v,i,a)=>a.findIndex(x=>x.date===v.date)===i);
+            saveState(state); applyConfigToUI(); updateCalendar(); updateOwnerCalendar();
+          });
+        }
+
+        grid.appendChild(cell);
+      }
+
+      // owner month label
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      document.getElementById('ownerCurrentMonth').textContent = `${monthNames[ownerCurrentDate.getMonth()]} ${ownerCurrentDate.getFullYear()}`;
+    }
+
+    // Navigation for guest calendar
+    document.getElementById('prevMonth').addEventListener('click', ()=>{currentDate.setMonth(currentDate.getMonth()-1);updateCalendar();});
+    document.getElementById('nextMonth').addEventListener('click', ()=>{currentDate.setMonth(currentDate.getMonth()+1);updateCalendar();});
+
+    // Navigation for owner calendar inside modal
+    document.getElementById('ownerPrevMonth').addEventListener('click', ()=>{ownerCurrentDate.setMonth(ownerCurrentDate.getMonth()-1);updateOwnerCalendar();});
+    document.getElementById('ownerNextMonth').addEventListener('click', ()=>{ownerCurrentDate.setMonth(ownerCurrentDate.getMonth()+1);updateOwnerCalendar();});
+
+    // Owner panel toggles
+    document.getElementById('ownerAccess').addEventListener('click', ()=>{
+      // simple auth prompt (matches reference frame password)
+      const pwd = prompt('Enter owner password to edit settings:');
+      if(pwd===null) return;
+      if(pwd==='donotopen5858'){
+        openOwnerPanel();
+      } else {
+        alert('Incorrect password');
+      }
+    });
+
+    function openOwnerPanel(){
+      document.getElementById('ownerPanel').classList.remove('hidden');
+      // populate inputs
+      document.getElementById('inputTitle').value = state.homestay_title;
+      document.getElementById('inputLocation').value = state.location_text;
+      document.getElementById('inputContact').value = state.contact_number;
+      document.getElementById('inputButtonText').value = state.booking_button_text;
+      // sync owner calendar view to current guest month
+      ownerCurrentDate = new Date(currentDate);
+      updateOwnerCalendar();
+    }
+
+    document.getElementById('closeOwner').addEventListener('click', ()=>document.getElementById('ownerPanel').classList.add('hidden'));
+    document.getElementById('resetSettings').addEventListener('click', ()=>{
+      if(confirm('Reset settings to defaults?')){ state = {...defaultConfig}; saveState(state); applyConfigToUI(); updateCalendar(); alert('Reset'); document.getElementById('ownerPanel').classList.add('hidden'); }
+    });
+
+    document.getElementById('saveSettings').addEventListener('click', ()=>{
+      const t = document.getElementById('inputTitle').value.trim() || defaultConfig.homestay_title;
+      const l = document.getElementById('inputLocation').value.trim() || defaultConfig.location_text;
+      const c = document.getElementById('inputContact').value.trim() || defaultConfig.contact_number;
+      const b = document.getElementById('inputButtonText').value.trim() || defaultConfig.booking_button_text;
+      state.homestay_title = t; state.location_text = l; state.contact_number = c; state.booking_button_text = b;
+      saveState(state); applyConfigToUI(); updateCalendar(); document.getElementById('ownerPanel').classList.add('hidden');
+    });
+
+    // Initial render
+    applyConfigToUI(); updateCalendar();
+
+    // Expose a small API via window for host editors like Canva to call
+    window.HomestayCalendar = {
+      getState: ()=>JSON.parse(localStorage.getItem(STORAGE_KEY) || JSON.stringify(defaultConfig)),
+      setState: (obj)=>{ state = {...state,...obj}; saveState(state); applyConfigToUI(); updateCalendar(); updateOwnerCalendar(); }
+    };
+  </script>
+</body>
+</html>
